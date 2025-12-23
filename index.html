@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Christmas Town Builder</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #0f3460 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 20px;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            padding: 20px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+            max-width: 1200px;
+            width: 100%;
+        }
+
+        .toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 20px;
+            padding: 15px;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            border-radius: 15px;
+            justify-content: center;
+        }
+
+        .tool-btn {
+            background: white;
+            border: 3px solid transparent;
+            border-radius: 12px;
+            padding: 12px 16px;
+            font-size: 1.5em;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            min-width: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .tool-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 12px rgba(0,0,0,0.15);
+        }
+
+        .tool-btn.active {
+            border-color: #ff6b6b;
+            background: #fff5f5;
+            transform: scale(1.1);
+        }
+
+        .action-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            padding: 10px 20px;
+            cursor: pointer;
+            font-size: 1em;
+            font-weight: bold;
+            transition: all 0.3s ease;
+        }
+
+        .action-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 12px rgba(0,0,0,0.2);
+        }
+
+        .action-btn.download {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+
+        .canvas-container {
+            position: relative;
+            width: 100%;
+            height: 600px;
+            background: 
+                linear-gradient(180deg, rgba(135, 206, 235, 0.3) 0%, rgba(255, 255, 255, 0) 30%),
+                linear-gradient(180deg, #87ceeb 0%, #e0f7ff 40%, #ffffff 70%, #f0f8ff 100%);
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 
+                inset 0 -100px 80px -50px rgba(200, 220, 255, 0.4),
+                inset 0 2px 10px rgba(0,0,0,0.1),
+                0 10px 30px rgba(0,0,0,0.2);
+            cursor: crosshair;
+            perspective: 1000px;
+        }
+
+        #mainCanvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+        }
+
+        #snowCanvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+
+        .controls {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .size-control {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: #f5f7fa;
+            padding: 10px 15px;
+            border-radius: 10px;
+        }
+
+        .size-control label {
+            font-weight: bold;
+            color: #333;
+        }
+
+        .size-control input {
+            width: 100px;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+
+        .header h1 {
+            animation: float 3s ease-in-out infinite;
+        }
+
+        .tutorial-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.8);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .tutorial-box {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 20px;
+            padding: 40px;
+            max-width: 600px;
+            color: white;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+            text-align: center;
+            animation: slideUp 0.5s ease;
+        }
+
+        @keyframes slideUp {
+            from { transform: translateY(50px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        .tutorial-box h2 {
+            font-size: 2.5em;
+            margin-bottom: 20px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .tutorial-steps {
+            text-align: left;
+            margin: 30px 0;
+            font-size: 1.2em;
+            line-height: 2;
+        }
+
+        .tutorial-step {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 15px;
+            border-radius: 10px;
+            margin: 10px 0;
+            backdrop-filter: blur(10px);
+        }
+
+        .tutorial-step span {
+            font-size: 1.5em;
+            margin-right: 10px;
+        }
+
+        .start-btn {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+            border: none;
+            border-radius: 15px;
+            padding: 15px 40px;
+            font-size: 1.3em;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+            transition: all 0.3s ease;
+        }
+
+        .start-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.4);
+        }
+
+        .help-btn {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 60px;
+            height: 60px;
+            font-size: 1.5em;
+            cursor: pointer;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+            transition: all 0.3s ease;
+            z-index: 999;
+        }
+
+        .help-btn:hover {
+            transform: scale(1.1);
+        }
+    </style>
+</head>
+<body>
+    <div class="tutorial-overlay" id="tutorialOverlay">
+        <div class="tutorial-box">
+            <h2>🎅 Welcome to Christmas Town! 🎄</h2>
+            <div class="tutorial-steps">
+                <div class="tutorial-step">
+                    <span>1️⃣</span> <strong>Click</strong> on any emoji button (like 🎄 or ⛄)
+                </div>
+                <div class="tutorial-step">
+                    <span>2️⃣</span> <strong>Click</strong> anywhere on the white area to place it!
+                </div>
+                <div class="tutorial-step">
+                    <span>3️⃣</span> Want it bigger or smaller? Use the <strong>Size slider</strong>!
+                </div>
+                <div class="tutorial-step">
+                    <span>4️⃣</span> Made a mistake? Click <strong>Undo</strong> to go back!
+                </div>
+                <div class="tutorial-step">
+                    <span>5️⃣</span> All done? Click <strong>Download</strong> to save your town! 📸
+                </div>
+            </div>
+            <button class="start-btn" onclick="document.getElementById('tutorialOverlay').style.display='none'">
+                🎉 Let's Build! 🎉
+            </button>
+        </div>
+    </div>
+
+    <button class="help-btn" onclick="document.getElementById('tutorialOverlay').style.display='flex'" title="Help">
+        ❓
+    </button>
+
+    <div class="header">
+        <h1>🎄 Christmas Town Builder 🎅</h1>
+        <p>Click icons to select, then click on canvas to build your magical town!</p>
+    </div>
+
+    <div class="container">
+        <div class="toolbar">
+            <button class="tool-btn" data-tool="tree" title="Christmas Tree">🎄</button>
+            <button class="tool-btn" data-tool="snowman" title="Snowman">⛄</button>
+            <button class="tool-btn" data-tool="house" title="House">🏠</button>
+            <button class="tool-btn" data-tool="gift" title="Gift">🎁</button>
+            <button class="tool-btn" data-tool="cabin" title="Cabin">🪵</button>
+            <button class="tool-btn" data-tool="bell" title="Bell">🔔</button>
+            <button class="tool-btn" data-tool="star" title="Star">⭐</button>
+            <button class="tool-btn" data-tool="santa" title="Santa">🎅</button>
+            <button class="tool-btn" data-tool="snowflake" title="Snowflake">❄️</button>
+            <button class="tool-btn" data-tool="candy" title="Candy Cane">🍬</button>
+            <button class="tool-btn" data-tool="reindeer" title="Reindeer">🦌</button>
+            <button class="tool-btn" data-tool="lights" title="Lights">💡</button>
+        </div>
+
+        <div class="canvas-container" id="canvasContainer">
+            <canvas id="mainCanvas"></canvas>
+            <canvas id="snowCanvas"></canvas>
+        </div>
+
+        <div class="size-control">
+            <label>Size:</label>
+            <input type="range" id="sizeSlider" min="30" max="150" value="60">
+            <span id="sizeValue">60px</span>
+        </div>
+
+        <div class="controls">
+            <button class="action-btn" id="undoBtn">↶ Undo</button>
+            <button class="action-btn" id="redoBtn">↷ Redo</button>
+            <button class="action-btn" id="clearBtn">🗑️ Clear All</button>
+            <button class="action-btn" id="toggleSnowBtn">❄️ Toggle Snow</button>
+            <button class="action-btn download" id="downloadBtn">📥 Download Town</button>
+        </div>
+    </div>
+
+    <script>
+        // Game state - Initialize FIRST
+        let currentTool = null;
+        let objects = [];
+        let history = [];
+        let redoStack = [];
+        let currentSize = 60;
+        let snowEnabled = true;
+
+        // Canvas setup
+        const mainCanvas = document.getElementById('mainCanvas');
+        const snowCanvas = document.getElementById('snowCanvas');
+        const mainCtx = mainCanvas.getContext('2d');
+        const snowCtx = snowCanvas.getContext('2d');
+        const container = document.getElementById('canvasContainer');
+
+        function resizeCanvases() {
+            mainCanvas.width = container.clientWidth;
+            mainCanvas.height = container.clientHeight;
+            snowCanvas.width = container.clientWidth;
+            snowCanvas.height = container.clientHeight;
+            redraw();
+        }
+        resizeCanvases();
+        window.addEventListener('resize', resizeCanvases);
+
+        // Tool buttons
+        document.querySelectorAll('.tool-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.tool-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                currentTool = btn.dataset.tool;
+            });
+        });
+
+        // Size control
+        const sizeSlider = document.getElementById('sizeSlider');
+        const sizeValue = document.getElementById('sizeValue');
+        sizeSlider.addEventListener('input', (e) => {
+            currentSize = parseInt(e.target.value);
+            sizeValue.textContent = currentSize + 'px';
+        });
+
+        // Canvas click
+        mainCanvas.addEventListener('click', (e) => {
+            if (!currentTool) return;
+
+            const rect = mainCanvas.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+
+            const obj = {
+                type: currentTool,
+                x: x,
+                y: y,
+                size: currentSize
+            };
+
+            objects.push(obj);
+            history.push(JSON.parse(JSON.stringify(objects)));
+            redoStack = [];
+            redraw();
+        });
+
+        function getEmoji(type) {
+            const emojis = {
+                tree: '🎄',
+                snowman: '⛄',
+                house: '🏠',
+                gift: '🎁',
+                cabin: '🪵',
+                bell: '🔔',
+                star: '⭐',
+                santa: '🎅',
+                snowflake: '❄️',
+                candy: '🍬',
+                reindeer: '🦌',
+                lights: '💡'
+            };
+            return emojis[type] || '❓';
+        }
+
+        // Get size multiplier based on real-world scale
+        function getSizeMultiplier(type) {
+            const multipliers = {
+                tree: 1.2,        // Trees are tall
+                house: 1.3,       // Houses are large
+                cabin: 1.3,       // Cabins are large
+                snowman: 0.6,     // Snowmen are smaller than houses
+                santa: 0.5,       // Santa is human-sized
+                reindeer: 0.5,    // Deer are medium-sized
+                gift: 0.4,        // Gifts are small
+                bell: 0.3,        // Bells are small decorations
+                star: 0.4,        // Stars are small decorations
+                candy: 0.25,      // Candy canes are tiny
+                snowflake: 0.3,   // Snowflakes are tiny
+                lights: 0.3       // Light bulbs are small
+            };
+            return multipliers[type] || 1;
+        }
+
+        // Draw function with 3D effect
+        function redraw() {
+            mainCtx.clearRect(0, 0, mainCanvas.width, mainCanvas.height);
+            
+            // Sort objects by Y position for depth
+            const sortedObjects = [...objects].sort((a, b) => a.y - b.y);
+            
+            sortedObjects.forEach(obj => {
+                // Calculate depth based on Y position
+                const depth = obj.y / mainCanvas.height;
+                const scale = 0.5 + (depth * 0.5); // Objects further down are larger
+                
+                // Apply real-world size multiplier
+                const sizeMultiplier = getSizeMultiplier(obj.type);
+                const actualSize = obj.size * scale * sizeMultiplier;
+                
+                mainCtx.save();
+                
+                // Add shadow for 3D effect
+                mainCtx.shadowColor = 'rgba(0, 0, 0, 0.3)';
+                mainCtx.shadowBlur = 10 * scale;
+                mainCtx.shadowOffsetX = 3 * scale;
+                mainCtx.shadowOffsetY = 5 * scale;
+                
+                mainCtx.font = actualSize + 'px Arial';
+                mainCtx.textAlign = 'center';
+                mainCtx.textBaseline = 'middle';
+                
+                // Slight opacity for distant objects
+                mainCtx.globalAlpha = 0.7 + (depth * 0.3);
+                
+                const emoji = getEmoji(obj.type);
+                mainCtx.fillText(emoji, obj.x, obj.y);
+                
+                mainCtx.restore();
+            });
+        }
+
+        // Undo/Redo
+        document.getElementById('undoBtn').addEventListener('click', () => {
+            if (history.length > 1) {
+                redoStack.push(history.pop());
+                objects = JSON.parse(JSON.stringify(history[history.length - 1] || []));
+                redraw();
+            } else if (history.length === 1) {
+                redoStack.push(history.pop());
+                objects = [];
+                redraw();
+            }
+        });
+
+        document.getElementById('redoBtn').addEventListener('click', () => {
+            if (redoStack.length > 0) {
+                const state = redoStack.pop();
+                history.push(state);
+                objects = JSON.parse(JSON.stringify(state));
+                redraw();
+            }
+        });
+
+        // Clear
+        document.getElementById('clearBtn').addEventListener('click', () => {
+            objects = [];
+            history = [[...objects]];
+            redoStack = [];
+            redraw();
+        });
+
+        // Snowfall animation with depth
+        class Snowflake {
+            constructor() {
+                this.reset();
+            }
+
+            reset() {
+                this.x = Math.random() * snowCanvas.width;
+                this.y = Math.random() * -snowCanvas.height;
+                this.z = Math.random(); // Depth layer
+                this.size = (Math.random() * 3 + 1) * (0.5 + this.z * 0.5);
+                this.speed = (Math.random() * 1 + 0.5) * (0.5 + this.z * 0.5);
+                this.drift = (Math.random() * 0.5 - 0.25) * (0.5 + this.z * 0.5);
+            }
+
+            update() {
+                this.y += this.speed;
+                this.x += this.drift;
+
+                if (this.y > snowCanvas.height) {
+                    this.reset();
+                }
+            }
+
+            draw() {
+                const alpha = 0.4 + (this.z * 0.4);
+                snowCtx.fillStyle = `rgba(255, 255, 255, ${alpha})`;
+                snowCtx.beginPath();
+                snowCtx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                snowCtx.fill();
+                
+                // Add glow for larger flakes
+                if (this.z > 0.7) {
+                    snowCtx.shadowBlur = 5;
+                    snowCtx.shadowColor = 'rgba(255, 255, 255, 0.5)';
+                }
+            }
+        }
+
+        const snowflakes = Array.from({ length: 150 }, () => new Snowflake());
+
+        function animateSnow() {
+            if (!snowEnabled) return;
+            
+            snowCtx.clearRect(0, 0, snowCanvas.width, snowCanvas.height);
+            
+            snowflakes.forEach(flake => {
+                flake.update();
+                flake.draw();
+            });
+
+            requestAnimationFrame(animateSnow);
+        }
+        animateSnow();
+
+        document.getElementById('toggleSnowBtn').addEventListener('click', () => {
+            snowEnabled = !snowEnabled;
+            if (snowEnabled) {
+                animateSnow();
+            } else {
+                snowCtx.clearRect(0, 0, snowCanvas.width, snowCanvas.height);
+            }
+        });
+
+        // Download
+        document.getElementById('downloadBtn').addEventListener('click', async () => {
+            const btn = document.getElementById('downloadBtn');
+            btn.textContent = '📸 Capturing...';
+            btn.disabled = true;
+
+            try {
+                const canvas = await html2canvas(container, {
+                    backgroundColor: null,
+                    scale: 2
+                });
+
+                const link = document.createElement('a');
+                link.download = 'my-christmas-town.png';
+                link.href = canvas.toDataURL();
+                link.click();
+
+                btn.textContent = '✅ Downloaded!';
+                setTimeout(() => {
+                    btn.textContent = '📥 Download Town';
+                    btn.disabled = false;
+                }, 2000);
+            } catch (err) {
+                console.error('Download failed:', err);
+                btn.textContent = '❌ Failed';
+                setTimeout(() => {
+                    btn.textContent = '📥 Download Town';
+                    btn.disabled = false;
+                }, 2000);
+            }
+        });
+    </script>
+</body>
+</html>
